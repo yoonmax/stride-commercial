@@ -30,4 +30,4 @@ ffmpeg -v warning -stats -y -i "$plate" \
     -c:v libx264 -preset fast -crf 14 -g 120 -pix_fmt yuv420p \
     -color_primaries bt709 -colorspace bt709 -color_trc bt709 -movflags +faststart \
     .work/60/finished.mp4
-mv .work/60/finished.mp4 out/STRIDE-4K.mp4
+sh render/tag.sh .work/60/finished.mp4 out/STRIDE-4K.mp4

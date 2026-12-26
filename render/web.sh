@@ -7,5 +7,5 @@ ffmpeg -v warning -stats -y -i out/STRIDE-4K.mp4 \
     -colorspace bt709 -color_trc bt709 -color_primaries bt709 -fps_mode passthrough \
     -c:v libx264 -preset slow -crf 17 -maxrate 19M -bufsize 26M -g 120 \
     -c:a copy -movflags +faststart .work/60/stride.mp4
-mv .work/60/stride.mp4 web/public/media/stride.mp4
+sh render/tag.sh .work/60/stride.mp4 web/public/media/stride.mp4
 (cd web && npm run build)

@@ -39,6 +39,8 @@ def probe(path, width, count, fps, has_audio=False):
     np.testing.assert_allclose(pts, np.arange(count) / fps, rtol=0, atol=1e-6)
     audio = [t for t in meta["streams"] if t["codec_type"] == "audio"]
     if has_audio:
+        assert video["color_space"] == video["color_primaries"] == "bt709"
+        assert video["color_transfer"] == "iec61966-2-1"
         assert len(audio) == 1 and audio[0]["channels"] == 2
         assert int(audio[0]["sample_rate"]) == 48000
         assert abs(float(audio[0]["duration"]) - 40) < 0.001
@@ -80,6 +82,26 @@ def luma(path):
     )
 
 
+def identical_neighbors(path, pictures):
+    # Scaling and rounding the first fade to 8-bit gray can erase subtle changes.
+    # Resolve each ambiguous pair using its original full-size YUV planes.
+    candidates = np.flatnonzero(np.all(pictures[1:] == pictures[:-1], axis=(1, 2)))
+    duplicates = []
+    for i in candidates:
+        frames = decode(
+            path,
+            [
+                "-an", "-vf", f"select=between(n\\,{i}\\,{i + 1})",
+                "-frames:v", "2", "-fps_mode", "passthrough", "-f", "rawvideo",
+            ],
+            "u1",
+        ).reshape(2, -1)
+        assert frames.size
+        if np.array_equal(frames[0], frames[1]):
+            duplicates.append(int(i))
+    return duplicates
+
+
 media = Path("web/public/media")
 for name in ["hero", "layers"]:
     path = media / (name + ".mp4")
@@ -118,9 +140,9 @@ for path, width in [(Path("out/STRIDE-4K.mp4"), 3840), (media / "stride.mp4", 19
     assert delta[visible].max() < 10
     assert picture[2255].std() > 40 and picture[-1].std() < 5
     # Check every moving section, excluding the intentionally held end card.
-    motion = np.abs(np.diff(picture[:2140], axis=0)).mean(axis=(1, 2))
-    print("Identical adjacent motion frames", int(np.count_nonzero(motion == 0)))
-    assert np.all(motion > 0)
+    duplicates = identical_neighbors(path, picture[:2140])
+    print("Identical adjacent motion frames", len(duplicates))
+    assert not duplicates, duplicates
     # The transitions should affect the same regions at both resolutions.
     for frame in (750, 1230, 2155, 2255):
         assert np.max(np.abs(picture[frame] - plate[frame])) > 55
