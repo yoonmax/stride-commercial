@@ -2,7 +2,7 @@
 # requires-python = ">=3.12"
 # dependencies = ["numpy==2.5.5", "scipy==1.18.1", "soundfile==0.14.0"]
 # ///
-"""STRIDE • theatrical sound edit, 24 frames per second, 2,000 samples per frame."""
+"""STRIDE • theatrical sound edit, 60 frames per second, 800 samples per frame."""
 
 from pathlib import Path
 

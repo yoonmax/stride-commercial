@@ -52,8 +52,8 @@ function Film({close}) {
   return <dialog ref={modal} aria-label="STRIDE S–01 campaign film" onClose={close}
     onClick={e => {if (e.target === e.currentTarget) close()}}>
     <button className="dismiss circle" onClick={close} aria-label="Close film"><Icon name="close"/></button>
-    {failed ? <p>Film unavailable. <a href="/media/stride.mp4">Open video file</a></p> :
-      <video src="/media/stride.mp4" controls autoPlay playsInline poster="/media/thumbnail.jpg"
+    {failed ? <p>Film unavailable. <a href="/media/stride.mp4?v=60">Open video file</a></p> :
+      <video src="/media/stride.mp4?v=60" controls autoPlay playsInline poster="/media/thumbnail.jpg"
         aria-label="Motion, engineered. A forty-second film with music and sound effects." onError={() => setFailed(true)}>
         <track kind="captions" src="/stride.vtt" srcLang="en" label="English"/>
       </video>}

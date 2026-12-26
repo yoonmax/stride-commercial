@@ -43,7 +43,8 @@ for mode, start, end in [
     ("film", 25, 29),
     ("film", 30, 36),
 ]:
-    result = np.array([bounds(f / 24, mode) for f in range(start * 24, end * 24)])
+    fps = 60 if mode == "film" else 24
+    result = np.array([bounds(f / fps, mode) for f in range(start * fps, end * fps)])
     print(
         mode,
         start,

@@ -9,6 +9,8 @@ import bpy
 from mathutils import Vector
 
 scene = bpy.context.scene
+assert scene.render.fps / scene.render.fps_base == 60
+assert scene.frame_end - scene.frame_start + 1 == 2400
 layers = {o.name: o for o in scene.objects if o.type == "MESH"}
 assert set(layers) == {
     "Upper",

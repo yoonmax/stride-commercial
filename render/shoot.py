@@ -9,6 +9,7 @@ from geometry import load
 from motion import view
 
 root = Path(__file__).parent
+FILM_FPS = 60
 
 
 class Stage:
@@ -79,11 +80,11 @@ class Stage:
         self.scene = ctx.framebuffer([self.rgb], ctx.depth_renderbuffer(self.size))
         self.output = ctx.framebuffer([ctx.texture(self.size, 4)])
 
-    def frame(self, t, mode="film", samples=1):
+    def frame(self, t, mode="film", samples=1, fps=FILM_FPS):
         ctx = self.ctx
         for s in range(samples):
             # One-sided shutter never samples across a cut.
-            state = view(t + 0.42 * s / samples / 24, self.sole, mode)
+            state = view(t + 0.42 * s / samples / fps, self.sole, mode)
             vp = state["vp"]
             if samples > 1:
                 vp[:2] += np.outer(
@@ -136,13 +137,13 @@ class Stage:
 
     def still(self, t, path, mode="film", samples=1):
         im = (
-            Image.frombytes("RGBA", self.size, self.frame(t, mode, samples))
+            Image.frombytes("RGBA", self.size, self.frame(t, mode, samples, fps=24))
             .convert("RGB")
             .transpose(Image.Transpose.FLIP_TOP_BOTTOM)
         )
         im.save(path, quality=96, subsampling=0)
 
-    def video(self, path, start, stop, mode, samples, crf):
+    def video(self, path, start, stop, mode, samples, crf, fps=FILM_FPS):
         cmd = [
             "ffmpeg",
             "-loglevel",
@@ -155,7 +156,7 @@ class Stage:
             "-pix_fmt",
             "rgba",
             "-r",
-            "24",
+            str(fps),
             "-i",
             "-",
             "-vf",
@@ -173,16 +174,16 @@ class Stage:
             "-crf",
             str(crf),
             "-g",
-            "24",
+            str(fps),
             "-movflags",
             "+faststart",
             path,
         ]
         proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
         clock = time.monotonic()
-        for f in range(round(24 * start), round(24 * stop)):
-            proc.stdin.write(self.frame(f / 24, mode, samples))
-            if f % 24 == 0:
+        for f in range(round(fps * start), round(fps * stop)):
+            proc.stdin.write(self.frame(f / fps, mode, samples, fps))
+            if f % fps == 0:
                 print(
                     f, round(time.monotonic() - clock, 2), "seconds elapsed", flush=True
                 )

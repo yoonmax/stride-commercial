@@ -2,11 +2,12 @@
 
 import subprocess as sp
 import json
+import os
 from pathlib import Path
 import numpy as np
 
 
-def probe(path, width, count):
+def probe(path, width, count, fps, has_audio=False):
     meta = json.loads(
         sp.check_output(
             ["ffprobe", "-v", "error", "-show_streams", "-of", "json", str(path)]
@@ -14,14 +15,36 @@ def probe(path, width, count):
     )
     video = next(t for t in meta["streams"] if t["codec_type"] == "video")
     assert video["width"] == width and video["height"] == width * 9 // 16
-    assert video["r_frame_rate"] == "24/1" and int(video["nb_frames"]) == count
+    assert video["r_frame_rate"] == video["avg_frame_rate"] == f"{fps}/1"
+    assert int(video["nb_frames"]) == count
+    assert abs(float(video["duration"]) - count / fps) < 0.0001
+    # Sorting by PTS accounts for B-frame decode order. Test each presentation time.
+    packets = json.loads(
+        sp.check_output(
+            [
+                "ffprobe",
+                "-v",
+                "error",
+                "-select_streams",
+                "v:0",
+                "-show_entries",
+                "packet=pts_time",
+                "-of",
+                "json",
+                str(path),
+            ]
+        )
+    )["packets"]
+    pts = sorted(float(pkt["pts_time"]) for pkt in packets)
+    np.testing.assert_allclose(pts, np.arange(count) / fps, rtol=0, atol=1e-6)
     audio = [t for t in meta["streams"] if t["codec_type"] == "audio"]
-    if count == 960:
+    if has_audio:
         assert len(audio) == 1 and audio[0]["channels"] == 2
-        assert abs(float(audio[0]["duration"]) - 40) < 0.05
+        assert int(audio[0]["sample_rate"]) == 48000
+        assert abs(float(audio[0]["duration"]) - 40) < 0.001
     else:
         assert not audio
-    print(path, width, count, "frames", path.stat().st_size, "bytes")
+    print(path, width, fps, "fps", count, "frames", path.stat().st_size, "bytes")
 
 
 def decode(path, args, dtype):
@@ -39,6 +62,16 @@ def samples(path):
     ]
 
 
+def audio_digest(path):
+    return sp.check_output(
+        [
+            "ffmpeg", "-v", "error", "-i", str(path), "-map", "0:a:0",
+            "-c:a", "copy", "-f", "hash", "-hash", "sha256", "-",
+        ],
+        text=True,
+    ).strip()
+
+
 def luma(path):
     return (
         decode(path, ["-an", "-vf", "scale=128:72,format=gray", "-f", "rawvideo"], "u1")
@@ -50,7 +83,7 @@ def luma(path):
 media = Path("web/public/media")
 for name in ["hero", "layers"]:
     path = media / (name + ".mp4")
-    probe(path, 1600, 144)
+    probe(path, 1600, 144, 24)
     a = luma(path)
     change = np.abs(a - np.roll(a, 1, axis=0)).mean((1, 2))
     print(
@@ -63,20 +96,31 @@ for name in ["hero", "layers"]:
     assert change[0] < np.percentile(change, 99) * 1.5
 
 mix = samples("sound/stride.wav")
+reference = audio_digest(os.environ.get("STRIDE_AUDIO") or "out/STRIDE-4K.mp4")
+print("Reference audio", reference)
+probe(Path("film/public/picture.mp4"), 3840, 2400, 60)
 plate = luma("film/public/picture.mp4")
 for path, width in [(Path("out/STRIDE-4K.mp4"), 3840), (media / "stride.mp4", 1920)]:
-    probe(path, width, 960)
+    probe(path, width, 2400, 60, has_audio=True)
+    assert audio_digest(path) == reference
     audio = samples(path)
     correlation = np.corrcoef(mix, audio)[0, 1]
     print("Audio correlation", round(correlation, 4))
     assert correlation > 0.95
     picture = luma(path)
-    assert len(picture) == len(plate) == 960
+    assert len(picture) == len(plate) == 2400
     delta = np.abs(plate - picture).mean((1, 2))
     visible = np.ones(len(plate), bool)
-    visible[273:348] = False
-    visible[482:538] = False
-    visible[856:] = False
+    visible[683:870] = False
+    visible[1205:1345] = False
+    visible[2140:] = False
     print("Max mean luminance difference outside titles", delta[visible].max())
     assert delta[visible].max() < 10
-    assert picture[902].std() > 40 and picture[-1].std() < 5
+    assert picture[2255].std() > 40 and picture[-1].std() < 5
+    # Check every moving section, excluding the intentionally held end card.
+    motion = np.abs(np.diff(picture[:2140], axis=0)).mean(axis=(1, 2))
+    print("Identical adjacent motion frames", int(np.count_nonzero(motion == 0)))
+    assert np.all(motion > 0)
+    # The transitions should affect the same regions at both resolutions.
+    for frame in (750, 1230, 2155, 2255):
+        assert np.max(np.abs(picture[frame] - plate[frame])) > 55

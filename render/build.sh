@@ -8,5 +8,7 @@ ln -f sound/stride.wav film/public/stride.wav
 .venv/bin/python render/check.py
 .venv/bin/python render/assets.py
 .venv/bin/python render/shoot.py -w 3840 -s 4 --crf 12 -o film/public/picture.mp4
-(cd film && npx remotion render Stride ../out/STRIDE-4K.mp4 --concurrency=4 --jpeg-quality=99 --crf=14 --audio-bitrate=320k --timeout=150000 --x264-preset=fast)
+sh render/titles.sh
+sh render/master.sh
 sh render/web.sh
+.venv/bin/python render/verify.py

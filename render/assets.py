@@ -19,4 +19,4 @@ for name, t, mode in [
     stage.still(t, out / (name + ".jpg"), mode, 5)
 stage = Stage(1600)
 for mode in ("hero", "layers"):
-    stage.video(out / (mode + ".mp4"), 0, 6, mode, 4, 19)
+    stage.video(out / (mode + ".mp4"), 0, 6, mode, 4, 19, fps=24)

@@ -1,6 +1,6 @@
 # STRIDE soundtrack
 
-The film starts on sample zero of `stride.wav`. Keep playback at unity gain. At 24 fps each picture frame occupies exactly 2,000 samples per channel.
+The film starts on sample zero of `stride.wav`. Keep playback at unity gain. At 60 fps each picture frame occupies exactly 800 samples per channel.
 
 ## Build
 

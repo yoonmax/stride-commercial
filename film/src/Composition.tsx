@@ -7,6 +7,7 @@ import {
   staticFile,
   Track,
   useCurrentFrame,
+  useVideoConfig,
 } from "remotion";
 import { Video, Audio } from "@remotion/media";
 import "@fontsource-variable/archivo/standard.css";
@@ -33,8 +34,12 @@ const Label = Interactive.create({
   schema: { ...Interactive.textSchema, ...Interactive.childrenSchema },
 });
 
+// The original ease curves are specified in 24 fps design units.
+// Evaluate continuously, without rounding the playhead to the old frame grid.
+const useDesignTime = () => (useCurrentFrame() * 24) / useVideoConfig().fps;
+
 const Assembly = () => {
-  const f = useCurrentFrame();
+  const f = useDesignTime() + 0.2; // The 11.375 s cue falls halfway between two frames.
   return (
     <AbsoluteFill
       style={{
@@ -85,7 +90,7 @@ const Assembly = () => {
 };
 
 const Force = () => {
-  const f = useCurrentFrame();
+  const f = useDesignTime();
   return (
     <AbsoluteFill
       style={{ opacity: interpolate(f, [0, 7, 48, 55], [0, 1, 1, 0]) }}
@@ -121,7 +126,7 @@ const Force = () => {
 };
 
 const Signoff = () => {
-  const f = useCurrentFrame();
+  const f = useDesignTime();
   const wipe = (delay: number, color: string) => (
     <AbsoluteFill
       style={{
@@ -196,6 +201,24 @@ const Signoff = () => {
   );
 };
 
+export const Titles = () => (
+  <AbsoluteFill
+    style={{ fontFamily: "Archivo Variable, sans-serif", color: bone }}
+  >
+    <Track name="Typography">
+      <Sequence name="Structure" from={683} durationInFrames={187}>
+        <Assembly />
+      </Sequence>
+      <Sequence name="Force" from={1205} durationInFrames={140}>
+        <Force />
+      </Sequence>
+      <Sequence name="Signature" from={2140} durationInFrames={260}>
+        <Signoff />
+      </Sequence>
+    </Track>
+  </AbsoluteFill>
+);
+
 export const Stride = () => (
   <AbsoluteFill
     style={{
@@ -209,61 +232,51 @@ export const Stride = () => (
         name="Energy"
         src={staticFile("picture.mp4")}
         from={0}
-        durationInFrames={96}
+        durationInFrames={240}
         muted
       />
       <Video
         name="Materials"
         src={staticFile("picture.mp4")}
-        from={96}
-        trimBefore={96}
-        durationInFrames={144}
+        from={240}
+        trimBefore={240}
+        durationInFrames={360}
         muted
       />
       <Video
         name="Assembly"
         src={staticFile("picture.mp4")}
-        from={240}
-        trimBefore={240}
-        durationInFrames={192}
+        from={600}
+        trimBefore={600}
+        durationInFrames={480}
         muted
       />
       <Video
         name="Compression"
         src={staticFile("picture.mp4")}
-        from={432}
-        trimBefore={432}
-        durationInFrames={168}
+        from={1080}
+        trimBefore={1080}
+        durationInFrames={420}
         muted
       />
       <Video
         name="Track"
         src={staticFile("picture.mp4")}
-        from={600}
-        trimBefore={600}
-        durationInFrames={192}
+        from={1500}
+        trimBefore={1500}
+        durationInFrames={480}
         muted
       />
       <Video
         name="Studio"
         src={staticFile("picture.mp4")}
-        from={792}
-        trimBefore={792}
-        durationInFrames={78}
+        from={1980}
+        trimBefore={1980}
+        durationInFrames={195}
         muted
       />
     </Track>
-    <Track name="Typography">
-      <Sequence name="Structure" from={273} durationInFrames={75}>
-        <Assembly />
-      </Sequence>
-      <Sequence name="Force" from={482} durationInFrames={56}>
-        <Force />
-      </Sequence>
-      <Sequence name="Signature" from={856} durationInFrames={104}>
-        <Signoff />
-      </Sequence>
-    </Track>
+    <Titles />
     <Audio name="Score and Foley" src={staticFile("stride.wav")} />
   </AbsoluteFill>
 );
