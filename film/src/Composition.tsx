@@ -170,7 +170,8 @@ const Signoff = () => {
               letterSpacing: "-.066em",
               lineHeight: 0.9,
               marginRight: 28,
-              translate: (1 - move(f, 10, 17)) * 640 + "px 0",
+              opacity: move(f, 11, 8),
+              translate: (1 - move(f, 11, 17)) * 108 + "px 0",
             }}
           >
             STRIDE
