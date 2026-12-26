@@ -2,7 +2,7 @@
 
 **Motion, engineered.** An original running shoe, a 40-second CGI launch film and an interactive study of its construction.
 
-[Film and production files](https://github.com/yoonmax/stride-commercial/releases/tag/v1.0.0) · [4K master](https://github.com/yoonmax/stride-commercial/releases/download/v1.0.0/STRIDE-4K.mp4) · [1080p film](https://github.com/yoonmax/stride-commercial/releases/download/v1.0.0/stride.mp4)
+[Interactive showcase](https://stride-commercial.vercel.app) · [Film and production files](https://github.com/yoonmax/stride-commercial/releases/tag/v1.0.0) · [4K master](https://github.com/yoonmax/stride-commercial/releases/download/v1.0.0/STRIDE-4K.mp4) · [1080p film](https://github.com/yoonmax/stride-commercial/releases/download/v1.0.0/stride.mp4)
 
 ![Three-quarter view of the S–01 in the dark studio](web/public/media/thumbnail.jpg)
 
@@ -55,8 +55,15 @@ blender -b model/stride.blend --python-exit-code 1 -P model/check.py
 .venv/bin/python render/shoot.py -w 1280 --frames 2.7 4.9 6.1 8.3 13 20.65 27.5 35
 .venv/bin/python render/shoot.py -w 1280 -s 2 --start 18 --end 25 -o .work/impact.mp4
 npm run lint --prefix film
+.venv/bin/python render/verify.py
 ```
 
 The Blender check reviews topology and writes seven camera studies. The projection check measures screen clearance and outsole contact from the exported vertices. Intermediate previews and visibility caches live in `.work/`.
 
 [Asset credits and licensing](CREDITS.md)
+
+## Release checks
+
+The reference 4K and 1080p files contain 960 frames each and 40 seconds of 48 kHz stereo audio. The media check decodes both exports, compares every untitled frame to the native photography, checks the mix against the uncompressed WAV and measures the joins of the two loops. Run it after the full build. The last two shots were reviewed across the logo wipe as well as at the final fade.
+
+Desktop browser checks covered Chrome and Firefox. Phone layouts were tested with mobile browser emulation, including touch input in WebKit. The deployed player can seek and load an optional English caption track. Desktop orbit controls support pointer and keyboard input.
