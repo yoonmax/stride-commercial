@@ -1,0 +1,14 @@
+dataclasses-json==0.6.7
+deprecated==3.0.1
+embreex==4.4.0.post1
+glcontext==3.3.0
+marshmallow==3.26.2
+moderngl==5.13.0
+mypy-extensions==1.2.0
+numpy==2.5.5
+packaging==26.4
+pillow==13.0.0
+pygltflib==1.16.5
+typing-extensions==4.16.0
+typing-inspect==0.9.0
+wrapt==2.5.2
